@@ -9,12 +9,20 @@
     ['es', 'Español', 'es-ES'], ['de', 'Deutsch', 'de-DE'], ['it', 'Italiano', 'it-IT'],
     ['tr', 'Türkçe', 'tr-TR'], ['ru', 'Русский', 'ru-RU'], ['pt', 'Português', 'pt-BR'],
     ['zh', '中文', 'zh-CN'], ['ja', '日本語', 'ja-JP'], ['ko', '한국어', 'ko-KR'],
-    ['hi', 'हिन्दी', 'hi-IN'], ['ur', 'اردو', 'ur-PK'], ['fa', 'فارسی', 'fa-IR']
+    ['hi', 'हिन्दी', 'hi-IN'], ['ur', 'اردو', 'ur-PK'], ['fa', 'فارسی', 'fa-IR'],
+    ['nl', 'Nederlands', 'nl-NL'], ['pl', 'Polski', 'pl-PL'], ['sv', 'Svenska', 'sv-SE'], ['he', 'עברית', 'he-IL'],
+    ['id', 'Bahasa Indonesia', 'id-ID'], ['vi', 'Tiếng Việt', 'vi-VN'], ['th', 'ไทย', 'th-TH'], ['el', 'Ελληνικά', 'el-GR'],
+    ['uk', 'Українська', 'uk-UA'], ['bn', 'বাংলা', 'bn-BD']
   ];
+  const LANG_AR = {
+    en: 'الإنجليزية', ar: 'العربية', fr: 'الفرنسية', es: 'الإسبانية', de: 'الألمانية', it: 'الإيطالية', tr: 'التركية', ru: 'الروسية', pt: 'البرتغالية',
+    zh: 'الصينية', ja: 'اليابانية', ko: 'الكورية', hi: 'الهندية', ur: 'الأردية', fa: 'الفارسية', nl: 'الهولندية', pl: 'البولندية', sv: 'السويدية',
+    he: 'العبرية', id: 'الإندونيسية', vi: 'الفيتنامية', th: 'التايلاندية', el: 'اليونانية', uk: 'الأوكرانية', bn: 'البنغالية'
+  };
   const LANG = Object.fromEntries(LANGS.map(([c, n, v]) => [c, { name: n, voice: v }]));
-  const RTL = new Set(['ar', 'fa', 'ur']);
+  const RTL = new Set(['ar', 'fa', 'ur', 'he']);
   const dirOf = l => (RTL.has(l) ? 'rtl' : 'ltr');
-  const BUILD = 'k7q4m2x9';
+  const BUILD = 'p4w7n2c6';
   const mmCode = c => (c === 'zh' ? 'zh-CN' : c);
   const POS_AR = {
     noun: 'اسم', verb: 'فعل', adjective: 'صفة', adverb: 'ظرف', pronoun: 'ضمير',
@@ -75,13 +83,13 @@
     } finally { clearTimeout(t); }
   }
   const DEFAULTS = {
-    src: 'en', tgt: 'ar', theme: 'auto', fontScale: 100, autoSpeak: false, rate: 0.9, voice: '',
+    src: 'en', tgt: 'ar', theme: 'dark', fontScale: 100, autoSpeak: false, rate: 0.9, voice: '',
     showExamples: true, maxExamples: 3, showSenses: true, showInflections: true,
     useAI: true, closed: false, cache: true, historyMax: 15, dailyGoal: 10,
     qFont: 'normal', reduceMotion: false, micAuto: true, quizLen: 10, favSort: 'new',
     rememberPair: true, spell: true, uiLang: 'ar', kbLang: true, enterKey: 'translate', accent: 'blue', density: 'normal', haptics: false, toastMs: 3000,
     statsOn: true, imgMode: 'both', imgCount: 3, showEmoji: true, startView: 'search', showPhonetic: true, showSynonyms: true, showRegional: true, showRules: true, showBack: true,
-    showRecent: true, showDaily: true, confirmDel: true
+    showRecent: true, showDaily: true, confirmDel: true, live: false
   };
   function cleanSettings(o) {
     const out = {};
@@ -106,7 +114,9 @@
     root.setAttribute('data-accent', settings.accent);
     if (UI.lang !== settings.uiLang) uiSetLang(settings.uiLang);
     root.setAttribute('data-density', settings.density);
-    const rc = $('#recent'); if (rc) rc.hidden = !settings.showRecent;
+    const rc = $('.recent-card'); if (rc) rc.hidden = !settings.showRecent;
+    if ($('#srcLang').options.length) syncPills();
+    $('#tLive').setAttribute('aria-pressed', String(settings.live));
     const qe = $('#q');
     if (qe) qe.style.fontSize = ({ normal: '', large: '1.4rem', xl: '1.8rem' })[settings.qFont] || '';
     updateModeLine();
@@ -836,21 +846,66 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
     while (c.order.length > 50) delete c.items[c.order.shift()];
     store.set('cache2', c);
   }
-  function addHistory(text, src, tgt) {
+  const getHist = () => store.get('history', []);
+  function addHistory(text, src, tgt, translation) {
     const max = Number(settings.historyMax);
     if (!max) return;
-    let hst = store.get('history', []).filter(x => !(x.text.toLowerCase() === text.toLowerCase() && x.src === src && x.tgt === tgt));
-    hst.unshift({ text, src, tgt });
+    const hst = getHist().filter(x => !(x.text.toLowerCase() === text.toLowerCase() && x.src === src && x.tgt === tgt));
+    hst.unshift({ text, src, tgt, tr: String(translation || '').slice(0, 300), ts: Date.now() });
     store.set('history', hst.slice(0, max));
     renderRecent();
   }
+  function flagEl(code) {
+    if (!LANG[code]) return icon('globe');
+    const s = document.createElementNS(NS, 'svg');
+    s.setAttribute('class', 'flag');
+    s.setAttribute('aria-hidden', 'true');
+    const u = document.createElementNS(NS, 'use');
+    u.setAttribute('href', '#f-' + code);
+    s.append(u);
+    return s;
+  }
+  function reuse(x) {
+    $('#srcLang').value = x.src; $('#tgtLang').value = x.tgt; $('#q').value = x.text;
+    syncLangs(); showView('search'); translateNow(x.text);
+  }
   function renderRecent() {
     const box = $('#recent');
-    const hst = store.get('history', []).slice(0, Number(settings.historyMax) || 0);
-    box.replaceChildren(...hst.map(x => h('button', {
-      type: 'button', class: 'chip', dir: dirOf(x.src),
-      onclick: () => { $('#srcLang').value = x.src; $('#tgtLang').value = x.tgt; $('#q').value = x.text; syncLangs(); doSearch(x.text); }
-    }, x.text)));
+    const hst = getHist().slice(0, 6);
+    box.replaceChildren(...(hst.length ? hst.map(x => h('button', { type: 'button', class: 'rc', onclick: () => reuse(x) },
+      flagEl(x.tgt),
+      h('span', { dir: dirOf(x.src), lang: x.src }, x.text),
+      x.tr ? [h('i', { 'aria-hidden': 'true' }, '←'), h('span', { dir: dirOf(x.tgt), lang: x.tgt }, x.tr)] : null))
+      : [h('p', { class: 'empty' }, 'ستظهر هنا ترجماتك الأخيرة.')]));
+    if (!$('[data-view="history"]').hidden) renderHist();
+  }
+  function fillHistLangs() {
+    const sel = $('#histLang'), cur = sel.value;
+    sel.replaceChildren(h('option', { value: '' }, T('كل اللغات')), ...LANGS.map(([c, n]) => h('option', { value: c }, n)));
+    sel.value = cur;
+  }
+  function fmtTime(ts) {
+    try { return new Date(ts).toLocaleString(UI_LOC[settings.uiLang] || 'ar', { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; }
+  }
+  function renderHist() {
+    const q = $('#histFilter').value.trim().toLowerCase(), lg = $('#histLang').value;
+    const span = { today: 864e5, week: 7 * 864e5, month: 30 * 864e5 }[$('#histDate').value];
+    const all = getHist(), now = Date.now();
+    const items = all.filter(x => (!lg || x.src === lg || x.tgt === lg) && (!span || (x.ts && now - x.ts <= span))
+      && (!q || (x.text + ' ' + (x.tr || '')).toLowerCase().includes(q)));
+    const del = x => { store.set('history', getHist().filter(y => !(y.text === x.text && y.src === x.src && y.tgt === x.tgt && y.ts === x.ts))); renderRecent(); };
+    $('#histList').replaceChildren(...(items.length ? items.map(x => h('div', { class: 'h-item' },
+      flagEl(x.tgt),
+      h('button', { type: 'button', class: 'h-main', onclick: () => reuse(x), title: 'أعد الترجمة' },
+        h('b', { dir: dirOf(x.src), lang: x.src }, x.text),
+        x.tr ? h('span', { dir: dirOf(x.tgt), lang: x.tgt }, x.tr) : null,
+        h('small', { 'data-notr': '' }, `${LANG[x.src] ? LANG[x.src].name : x.src} ← ${LANG[x.tgt] ? LANG[x.tgt].name : x.tgt}${x.ts ? ' · ' + fmtTime(x.ts) : ''}`)),
+      x.tr ? iconBtn('copy', 'نسخ الترجمة', () => copyText(x.tr)) : null,
+      x.tr ? iconBtn(isFav({ text: x.text, src: x.src, tgt: x.tgt }) ? 'star-fill' : 'star', 'حفظ في المفضلة', () => {
+        toggleFav({ text: x.text, src: x.src, tgt: x.tgt, translation: x.tr }); renderHist();
+      }) : null,
+      iconBtn('trash', 'حذف من السجل', () => del(x))))
+      : [h('p', { class: 'card empty' }, all.length ? 'لا توجد نتائج مطابقة.' : 'لا يوجد سجل بعد. ابدأ بترجمة أي نص.')]));
   }
   const favKey = f => `${f.src}|${f.tgt}|${f.text.toLowerCase()}`;
   const getFavs = () => store.get('favs', []);
@@ -1021,6 +1076,7 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
   function render(m0, status = 'off') {
     const m = Object.assign(baseModel(m0.mode, m0.text, m0.src, m0.tgt), m0);
     const box = $('#result');
+    setOut(m.translation, m.src, m.tgt);
     const card = h('article', { class: 'card' });
     card.append(h('div', { class: 'entry-head' },
       h('div', {},
@@ -1478,12 +1534,12 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
       ...issues.slice(0, 8).map(it => h('button', { type: 'button', class: 'chip', title: it.sug.join(' / '), onclick: () => { fixWord(it.word, it.sug[0]); translateNow($('#q').value); } }, h('span', { dir: 'ltr' }, `${it.word} → ${it.sug[0]}`))));
     box.hidden = false;
   }
-  async function doSearch(raw) {
+  async function doSearch(raw, live = false) {
     const text = clean(raw);
     if (!text) return;
     const id = ++seq;
     const { src, tgt } = pickLangs(text);
-    hideLong();
+    clearOut();
     syncQ();
     spellScan(text, src);
     renderSkeleton();
@@ -1503,7 +1559,7 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
       if (b0.regional.length || b0.local.length) render(b0, 'loading');
     }
     let shown = false;
-    const afterShow = () => { if (shown) return; shown = true; addHistory(text, src, tgt); trackSearch(); if (settings.autoSpeak) speak(text, src); };
+    const afterShow = () => { if (shown || live) return; shown = true; addHistory(text, src, tgt, out.text); trackSearch(); if (settings.autoSpeak) speak(text, src); };
     if (m) { render(m, needAI ? 'loading' : 'off'); afterShow(); }
     if (needAI) {
       const merged = await enrichAI(m || Object.assign(baseModel('free', text, src, tgt), { regional: regionalDiff(text, src), local: localRules(text, src) }), () => id === seq);
@@ -1541,6 +1597,7 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
       if (a) a.value = settings.src;
       if (b) b.value = settings.tgt;
     }
+    syncPills();
   }
   const MAX_LONG = 5000;
   const isShort = t => t.length <= 300 && !t.includes('\n');
@@ -1603,10 +1660,33 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
     for (const p of packs) outs.push(p.text.trim() ? (await mmTranslate(p.text, src, tgt)).main : '');
     return joinPacks(packs, outs);
   }
-  function hideLong() {
+  const out = { text: '', src: '', tgt: '', long: false };
+  function setOut(text, src, tgt, long = false) {
+    Object.assign(out, { text: text || '', src, tgt, long });
+    const t = $('#outText');
+    t.hidden = !out.text;
+    $('#outPh').hidden = !!out.text;
+    t.textContent = out.text;
+    if (out.text) {
+      t.setAttribute('dir', dirOf(tgt)); t.setAttribute('lang', tgt);
+      t.classList.remove('fresh'); void t.offsetWidth; t.classList.add('fresh');
+    }
+    $('#longOut').classList.toggle('has-text', !!out.text);
+    const tools = $('#outTools');
+    tools.hidden = !out.text;
+    tools.replaceChildren(...(out.text ? [
+      h('button', { type: 'button', class: 'mini', onclick: () => shareText(out.text) }, icon('share'), 'مشاركة'),
+      out.long ? h('button', { type: 'button', class: 'mini', onclick: () => downloadBlob(new Blob([out.text], { type: 'text/plain;charset=utf-8' }), 'languway-translation.txt') }, icon('download'), 'حفظ كملف') : null,
+      h('button', { type: 'button', class: 'mini', onclick: useOutAsSource }, icon('swap'), 'استخدمها كنص أصلي')].filter(Boolean) : []));
+  }
+  function useOutAsSource() {
+    $('#q').value = out.text; $('#srcLang').value = out.tgt; $('#tgtLang').value = out.src === 'auto' ? 'en' : out.src;
+    syncLangs(); syncQ(); clearOut(); $('#result').replaceChildren(); $('#q').focus();
+  }
+  function clearOut() {
     stopSpeak();
-    $('#longOut').hidden = true;
-    $('#ws').classList.remove('has-out');
+    setOut('', out.src, out.tgt);
+    $('#outExtra').replaceChildren();
   }
   const lback = { key: '', busy: false, text: '', err: '' };
   async function backCheck(s, full) {
@@ -1653,23 +1733,10 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
     }
   }
   function paintLong(s) {
-    const box = $('#longOut');
     const done = s.outs.filter(x => x !== null).length;
     const full = joinPacks(s.packs, s.outs.map(x => x ?? ''));
-    const speakBtn = iconBtn('volume', 'استمع إلى الترجمة', () => speakLong(full, s.tgt, speakBtn));
-    const body = h('div', { class: 'out-text', dir: dirOf(s.tgt), lang: s.tgt }, full || '…');
-    box.replaceChildren(...[
-      h('div', { class: 'pane-head' },
-        h('b', {}, LANG[s.tgt].name),
-        h('span', { class: 'grow' }),
-        speakBtn,
-        iconBtn('copy', 'نسخ الترجمة', () => copyText(full)),
-        iconBtn('share', 'مشاركة الترجمة', () => shareText(full)),
-        iconBtn('download', 'حفظ الترجمة كملف نصي', () => downloadBlob(new Blob([full], { type: 'text/plain;charset=utf-8' }), 'languway-translation.txt')),
-        iconBtn('swap', 'استخدم الترجمة كنص أصلي', () => {
-          $('#q').value = full; $('#srcLang').value = s.tgt; $('#tgtLang').value = s.src === 'auto' ? 'en' : s.src; syncLangs(); syncQ(); hideLong(); $('#result').replaceChildren(); $('#q').focus();
-        })),
-      body,
+    setOut(full || '…', s.src, s.tgt, true);
+    $('#outExtra').replaceChildren(...[
       s.busy ? h('p', { class: 'ai-status' }, h('span', { class: 'dot' }), `جارٍ الترجمة… ${done} / ${s.packs.length}`) : null,
       !s.busy && s.failed.size ? h('p', { class: 'ai-status warn' }, 'تعذّرت ترجمة جزء من النص وبقي كما هو.',
         h('button', { type: 'button', class: 'mini', onclick: () => doLong(s.text) }, icon('translate'), 'أعد المحاولة')) : null,
@@ -1684,8 +1751,14 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
         lrule.busy && lrule.key === s.text ? null : h('button', { type: 'button', class: 'mini', onclick: () => explainLong(s, full) }, icon('sparkle'), lrule.text ? 'أعد الشرح' : 'اشرح القاعدة بالذكاء')) : null,
       !s.busy ? h('p', { class: 'src-badge' }, icon('sparkle'), `${[...s.via].join(' + ') || '—'} · ترجمة آلية: راجعها قبل اعتمادها`) : null
     ].filter(Boolean));
-    box.hidden = false;
-    $('#ws').classList.add('has-out');
+    if (!s.busy && !s.failed.size && s.packs.length) afterLong(s, full);
+  }
+  let longSaved = '';
+  function afterLong(s, full) {
+    if (longSaved === s.id) return;
+    longSaved = s.id;
+    addHistory(s.text.replace(/\s+/g, ' ').slice(0, 300), s.src, s.tgt, full.replace(/\s+/g, ' '));
+    trackSearch();
   }
   const spk = { btn: null };
   function stopSpeak() {
@@ -2076,7 +2149,9 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
   }
   function showView(name) {
     $$('.view').forEach(v => { v.hidden = v.dataset.view !== name; });
-    $$('[data-nav]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.nav === name)));
+    $$('.tn, .gear').forEach(t => t.setAttribute('aria-selected', String(t.dataset.nav === name)));
+    document.body.dataset.page = name;
+    if (name === 'history') { fillHistLangs(); renderHist(); }
     if (name === 'favs') renderFavs();
     if (name === 'quiz') renderQuizHome();
     if (name === 'dash') renderDash();
@@ -2171,14 +2246,12 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
   const prefersDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
   const isDark = () => settings.theme === 'dark' || (settings.theme === 'auto' && prefersDark());
   function updateThemeToggle() {
-    const b = $('#themeToggle');
-    if (!b) return;
-    b.setAttribute('aria-checked', String(isDark()));
+    $$('.seg-b').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.mode === 'dark') === isDark())));
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', isDark() ? '#070D20' : '#1B2FA8');
+    if (meta) meta.setAttribute('content', isDark() ? '#070D20' : '#CFE3FF');
   }
-  function toggleTheme() {
-    settings.theme = isDark() ? 'light' : 'dark';
+  function setTheme(mode) {
+    settings.theme = mode;
     saveSettings();
     applySettings();
     const sel = $('#s-theme');
@@ -2362,7 +2435,7 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
     btn.dataset.state = 'run';
     let done = 0;
     try {
-      const cache = await caches.open('lw-k7q4m2x9');
+      const cache = await caches.open('lw-p4w7n2c6');
       for (const f of SHELL_FILES) {
         if (offlineAbort) break;
         try { const r = await fetch(f, { cache: 'reload' }); if (r.ok) await cache.put(f, r); } catch {  }
@@ -2378,24 +2451,6 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
       btn.dataset.state = 'done'; store.set('offline', true);
       txt.textContent = 'التطبيق جاهز للعمل بدون إنترنت.';
     }
-  }
-  function initPanel() {
-    const panel = $('#panel');
-    const setCollapsed = c => {
-      panel.classList.toggle('collapsed', c);
-      $('#panelToggle').setAttribute('aria-expanded', String(!c));
-      $('#panelToggle').setAttribute('aria-label', c ? 'توسيع القائمة' : 'طي القائمة');
-      store.set('panelCollapsed', c);
-    };
-    setCollapsed(!!store.get('panelCollapsed', false));
-    $('#panelToggle').addEventListener('click', () => setCollapsed(!panel.classList.contains('collapsed')));
-    $('#panelSearch').addEventListener('submit', e => {
-      e.preventDefault();
-      const t = clean($('#panelQ').value);
-      if (!t) { setCollapsed(false); $('#panelQ').focus(); return; }
-      $('#q').value = t; showView('search'); doSearch(t); $('#panelQ').value = '';
-    });
-    $('#panelSearch').addEventListener('click', () => { if (panel.classList.contains('collapsed')) { setCollapsed(false); $('#panelQ').focus(); } });
   }
   function renderAbout() {
     const samples = [['hello', 'en', 'ar'], ['thank you', 'en', 'ar'], ['knowledge', 'en', 'ar'], ['مرحباً', 'ar', 'en'], ['كتاب', 'ar', 'en'], ['bonjour', 'fr', 'ar']];
@@ -2421,12 +2476,130 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
          ['الاستمرارية', 'تضيع الترجمة', 'حفظ ومراجعة متباعدة']].map((r, i) =>
           h('tr', { class: i ? '' : 'cmp-head' }, r.map(c => h(i ? 'td' : 'th', {}, c))))))));
   }
+  const POPULAR = ['en', 'ar', 'fr', 'es', 'de', 'zh', 'ru', 'tr'];
+  const side = { cur: 'src' };
+  const selOf = k => $(k === 'src' ? '#srcLang' : '#tgtLang');
+  function syncPills() {
+    for (const k of ['src', 'tgt']) {
+      const v = selOf(k).value;
+      const pill = $(k === 'src' ? '#srcPill' : '#tgtPill');
+      const nm = v === 'auto' ? T('كشف تلقائي') : LANG[v].name;
+      pill.querySelector('b').textContent = nm;
+      pill.setAttribute('title', nm);
+    }
+    buildKeys();
+  }
+  const recentLangs = () => store.get('recentLangs', []).filter(c => LANG[c]);
+  function renderLangs() {
+    const cur = selOf(side.cur).value;
+    const q = $('#langSearch').value.trim().toLowerCase();
+    const opt = (c, name) => h('button', { type: 'button', class: 'lang-opt', role: 'option', 'aria-selected': String(c === cur), onclick: () => chooseLang(c) },
+      c === 'auto' ? icon('globe') : flagEl(c), c === 'auto' ? h('span', {}, name) : h('span', { 'data-notr': '' }, name), c === cur ? icon('check') : null);
+    const all = [...(side.cur === 'src' ? [['auto', 'كشف تلقائي']] : []), ...LANGS.map(([c, n]) => [c, n])];
+    const sec = (title, list) => list.length ? h('div', { class: 'lang-sec' }, h('h3', {}, title), h('div', { class: 'lang-grid', role: 'listbox' }, list.map(([c, n]) => opt(c, n)))) : null;
+    if (q) {
+      const hit = all.filter(([c, n]) => c.includes(q) || n.toLowerCase().includes(q) || (LANG_AR[c] || '').includes(q));
+      $('#langBody').replaceChildren(...(hit.length ? [sec('نتائج البحث', hit)] : [h('p', { class: 'empty' }, 'لا توجد لغة بهذا الاسم.')]));
+      return;
+    }
+    const pick = codes => codes.map(c => all.find(x => x[0] === c)).filter(Boolean);
+    $('#langBody').replaceChildren(...[
+      sec('الأخيرة', pick(recentLangs())),
+      sec('الشائعة', pick([...(side.cur === 'src' ? ['auto'] : []), ...POPULAR])),
+      sec('كل اللغات', all)].filter(Boolean));
+  }
+  function openLangs(k) {
+    side.cur = k;
+    $('#langSearch').value = '';
+    renderLangs();
+    $('#langSheet').hidden = false;
+    $('#langSearch').focus();
+  }
+  function chooseLang(c) {
+    const me = selOf(side.cur), other = selOf(side.cur === 'src' ? 'tgt' : 'src');
+    if (c !== 'auto' && other.value === c) other.value = me.value === 'auto' ? 'en' : me.value;
+    me.value = c;
+    if (c !== 'auto') store.set('recentLangs', [c, ...recentLangs().filter(x => x !== c)].slice(0, 4));
+    syncLangs();
+    $('#langSheet').hidden = true;
+    const t = cleanLong($('#q').value);
+    if (t && out.text) translateNow(t);
+  }
+  const KEYS = {
+    fr: 'àâæçéèêëîïôœùûüÿ«»', es: 'áéíóúüñ¿¡', de: 'äöüßÄÖÜ', it: 'àèéìíòóùú', pt: 'ãõáâàçéêíóôú', tr: 'çğıöşüÇĞİÖŞÜ', pl: 'ąćęłńóśźż',
+    sv: 'åäöÅÄÖ', nl: 'ëïéèóü', vi: 'ăâđêôơưáàảãạ', ar: 'ًٌٍَُِّْ', fa: 'پچژگ', ur: 'ٹڈڑںھے', el: ';·', he: 'ְֱֲֳִֵֶַָ'
+  };
+  const KEYS_ANY = 'éèàçñüöäßãåøæ¿¡';
+  function buildKeys() {
+    const v = $('#srcLang').value;
+    const chars = [...(KEYS[v] || (v === 'auto' ? KEYS_ANY : ''))];
+    $('#kbPop').replaceChildren(...(chars.length ? chars.map(ch => h('button', { type: 'button', class: 'kbk', 'data-notr': '', onclick: () => {
+      const q = $('#q'), a = q.selectionStart ?? q.value.length, b = q.selectionEnd ?? a;
+      q.setRangeText(ch, a, b, 'end'); q.focus(); q.dispatchEvent(new Event('input'));
+    } }, ch)) : [h('p', { class: 'hint' }, 'لا توجد رموز خاصة لهذه اللغة، ولوحة مفاتيح جهازك تكفي.')]));
+  }
+  let liveTimer = 0;
+  function liveTick() {
+    clearTimeout(liveTimer);
+    if (!settings.live) return;
+    liveTimer = setTimeout(() => {
+      const t = cleanLong($('#q').value);
+      if (t && isShort(t)) doSearch(t, true);
+    }, 650);
+  }
+  function setLive(on) {
+    settings.live = on;
+    saveSettings();
+    applySettings();
+    const c = $('#s-live'); if (c) c.checked = on;
+    toast(on ? 'الترجمة الفورية مفعّلة: تظهر الترجمة وأنت تكتب' : 'الترجمة الفورية متوقفة');
+  }
+  function openFull() {
+    if (!out.text) { toast('لا توجد ترجمة لعرضها بعد'); return; }
+    const t = $('#fullText');
+    t.textContent = out.text; t.setAttribute('dir', dirOf(out.tgt)); t.setAttribute('lang', out.tgt);
+    $('#fullSheet').hidden = false;
+  }
+  function initTools() {
+    $('#srcPill').addEventListener('click', () => openLangs('src'));
+    $('#tgtPill').addEventListener('click', () => openLangs('tgt'));
+    $('#tLangs').addEventListener('click', () => openLangs('tgt'));
+    $('#langClose').addEventListener('click', () => { $('#langSheet').hidden = true; });
+    $('#langSearch').addEventListener('input', renderLangs);
+    $('#tLangCount').textContent = `${LANGS.length} لغة`;
+    $('#tLive').addEventListener('click', () => setLive(!settings.live));
+    $('#tVoice').addEventListener('click', e => { if (out.text) speakLong(out.text, out.tgt, e.currentTarget); else toast('لا توجد ترجمة لتسمعها بعد'); });
+    $('#speakOut').addEventListener('click', e => { if (out.text) speakLong(out.text, out.tgt, e.currentTarget); else toast('لا توجد ترجمة لتسمعها بعد'); });
+    $('#copyOut').addEventListener('click', () => { if (out.text) copyText(out.text); else toast('لا توجد ترجمة لنسخها بعد'); });
+    $('#copyQ').addEventListener('click', () => { const t = $('#q').value; if (t) copyText(t); else toast('اكتب نصاً أولاً'); });
+    $('#fullOut').addEventListener('click', openFull);
+    $('#fullClose').addEventListener('click', () => { stopSpeak(); $('#fullSheet').hidden = true; });
+    $('#fullSpeak').addEventListener('click', e => speakLong(out.text, out.tgt, e.currentTarget));
+    $('#fullCopy').addEventListener('click', () => copyText(out.text));
+    $('#kbBtn').addEventListener('click', e => {
+      const pop = $('#kbPop');
+      pop.hidden = !pop.hidden;
+      e.currentTarget.setAttribute('aria-expanded', String(!pop.hidden));
+    });
+    $('#q').addEventListener('input', liveTick);
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      for (const id of ['#langSheet', '#fullSheet']) if (!$(id).hidden) { stopSpeak(); $(id).hidden = true; }
+    });
+    for (const id of ['#langSheet', '#fullSheet']) $(id).addEventListener('click', e => { if (e.target === e.currentTarget) { stopSpeak(); e.currentTarget.hidden = true; } });
+    const hero = $('.hero');
+    if (hero && matchMedia('(hover: hover)').matches) {
+      hero.addEventListener('pointermove', e => { if (!settings.reduceMotion) hero.style.setProperty('--px', ((e.clientX / innerWidth - 0.5) * -16).toFixed(1)); });
+    }
+  }
   function init() {
     fillLangSelects();
     bindSettings();
     applySettings();
     renderRecent();
     renderAbout();
+    initTools();
+    syncPills();
     $$('.set-card[data-set]').forEach(b => b.addEventListener('click', () => openSet(b.dataset.set)));
     $$('.set-back').forEach(b => b.addEventListener('click', () => openSet('')));
     if (/^\?u=/.test(location.search)) history.replaceState(null, '', location.pathname);
@@ -2439,7 +2612,7 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
       if (settings.enterKey === 'newline' && !(e.ctrlKey || e.metaKey)) return;
       if (e.ctrlKey || e.metaKey || isShort(cleanLong($('#q').value))) { e.preventDefault(); translateNow($('#q').value); $('#q').blur(); }
     });
-    $('#clearQ').addEventListener('click', () => { if (mic.on) micStop(); $('#q').value = ''; syncQ(); hideLong(); $('#q').focus(); });
+    $('#clearQ').addEventListener('click', () => { if (mic.on) micStop(); $('#q').value = ''; syncQ(); clearOut(); $('#q').focus(); });
     $('#micBtn').addEventListener('click', () => (mic.on ? micStop() : micStart()));
     $('#speakQ').addEventListener('click', e => { const t = cleanLong($('#q').value); if (t) speakLong(t, pickLangs(t).src, e.currentTarget); else toast('اكتب نصاً أولاً'); });
     $('#camBtn').addEventListener('click', camOpen);
@@ -2456,26 +2629,17 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
     $('#convSheet').addEventListener('click', e => { if (e.target === e.currentTarget) convClose(); });
     $('#srcLang').addEventListener('change', syncLangs);
     $('#tgtLang').addEventListener('change', syncLangs);
-    $('#swapBtn').addEventListener('click', () => {
-      const s = $('#srcLang').value === 'auto' ? 'en' : $('#srcLang').value;
+    $('#swapBtn').addEventListener('click', e => {
+      e.currentTarget.classList.toggle('spin');
+      const s0 = $('#srcLang').value === 'auto' ? (out.src && out.src !== 'auto' ? out.src : 'en') : $('#srcLang').value;
       $('#srcLang').value = $('#tgtLang').value;
-      $('#tgtLang').value = s;
+      $('#tgtLang').value = s0;
       syncLangs();
+      if (out.text) { const t = out.text; $('#q').value = t; syncQ(); translateNow(t); }
     });
-    $$('[data-nav]').forEach(t => t.addEventListener('click', () => {
-      showView(t.dataset.nav);
-      const nav = $('#glassNav');
-      nav.classList.remove('sweep'); void nav.offsetWidth; nav.classList.add('sweep');
-    }));
-    $('#themeToggle').addEventListener('click', toggleTheme);
-    $$('.g-item').forEach(b => b.addEventListener('pointerdown', e => {
-      const r = b.getBoundingClientRect();
-      const rip = h('span', { class: 'ripple' });
-      rip.style.left = (e.clientX - r.left) + 'px';
-      rip.style.top = (e.clientY - r.top) + 'px';
-      b.append(rip);
-      setTimeout(() => rip.remove(), 650);
-    }));
+    $$('[data-nav]').forEach(t => t.addEventListener('click', () => showView(t.dataset.nav)));
+    $$('[data-home]').forEach(t => t.addEventListener('click', () => showView('search')));
+    $$('.seg-b').forEach(b => b.addEventListener('click', () => setTheme(b.dataset.mode)));
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateThemeToggle);
     $('#offlineBtn').addEventListener('click', prepareOffline);
     if (store.get('offline', false)) { $('#offlineBtn').dataset.state = 'done'; $('#offlineBtn').style.setProperty('--p', '100'); $('#offlineText').textContent = 'التطبيق جاهز للعمل بدون إنترنت.'; }
@@ -2502,7 +2666,6 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
       try { const t = await navigator.clipboard.readText(); $('#q').value = cleanLong(t); syncQ(); $('#q').focus(); }
       catch { toast('اسمح بالوصول إلى الحافظة أو الصق يدوياً'); }
     });
-    initPanel();
     $('#favFilter').addEventListener('input', renderFavs);
     $('#favShare').addEventListener('click', async () => {
       const f = getFavs();
@@ -2529,6 +2692,8 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
       location.replace(location.pathname);
     }));
     $('#clrHist').addEventListener('click', () => { store.del('history'); renderRecent(); toast('تم مسح السجل'); });
+    $('#histClear').addEventListener('click', () => confirmThen('هل تريد مسح السجل كله؟', () => { store.del('history'); renderRecent(); toast('تم مسح السجل'); }));
+    ['#histFilter', '#histLang', '#histDate'].forEach(id => $(id).addEventListener(id === '#histFilter' ? 'input' : 'change', renderHist));
     $('#clrCache').addEventListener('click', async () => {
       store.del('cache2');
       try { await caches.delete('languway-api'); } catch {  }
@@ -2587,7 +2752,7 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
     const sp = $('#splash');
     if (sp) setTimeout(() => { sp.classList.add('hide'); setTimeout(() => sp.remove(), 350); }, 500);
     const v = new URLSearchParams(location.search).get('view');
-    if (['dash', 'favs', 'quiz', 'cards', 'install', 'settings'].includes(v)) showView(v);
+    if (['dash', 'favs', 'quiz', 'cards', 'install', 'settings', 'history', 'about'].includes(v)) showView(v);
     else if (['dash', 'favs', 'quiz', 'cards'].includes(settings.startView)) showView(settings.startView);
     if ('serviceWorker' in navigator && window.isSecureContext) {
       window.addEventListener('load', () => {

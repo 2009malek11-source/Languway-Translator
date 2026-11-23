@@ -1,7 +1,7 @@
 {
-  "name": "مترجم Languway",
+  "name": "Languway Translator",
   "short_name": "Languway",
-  "description": "مترجم ومعلّم لغوي: ترجمة الكلمات والنصوص الطويلة بالكتابة أو الصوت أو الكاميرا، مع المعنى والجمل والتصريفات والاختبارات والنطق.",
+  "description": "Languway Translator — عالم واحد، لغات بلا حدود: ترجمة الكلمات والنصوص الطويلة بالكتابة أو الصوت أو الكاميرا، مع المعنى والجمل والتصريفات والاختبارات والنطق.",
   "lang": "ar",
   "dir": "rtl",
   "id": "./index.html",
@@ -13,8 +13,8 @@
     "fullscreen"
   ],
   "orientation": "any",
-  "background_color": "#F3F7FF",
-  "theme_color": "#1B2FA8",
+  "background_color": "#050A22",
+  "theme_color": "#070D20",
   "categories": [
     "education",
     "productivity"
@@ -49,6 +49,16 @@
     {
       "name": "لوحتي",
       "url": "./index.html?view=dash",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "السجل",
+      "url": "./index.html?view=history",
       "icons": [
         {
           "src": "icon-192.png",
