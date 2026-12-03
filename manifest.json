@@ -1,7 +1,7 @@
 {
   "name": "Languway Translator",
   "short_name": "Languway",
-  "description": "Languway Translator — عالم واحد، لغات بلا حدود: ترجمة الكلمات والنصوص الطويلة بالكتابة أو الصوت أو الكاميرا، مع المعنى والجمل والتصريفات والاختبارات والنطق.",
+  "description": "Languway Translator — عالم واحد، لغات بلا حدود: ترجمة الكلمات والنصوص والملفات بين 25 لغة مع المعنى والتصريفات والنطق والاختبارات.",
   "lang": "ar",
   "dir": "rtl",
   "id": "./index.html",
@@ -9,16 +9,19 @@
   "scope": "./",
   "display": "standalone",
   "display_override": [
+    "window-controls-overlay",
     "standalone",
-    "fullscreen"
+    "minimal-ui"
   ],
   "orientation": "any",
-  "background_color": "#050A22",
-  "theme_color": "#070D20",
+  "background_color": "#F3F7FF",
+  "theme_color": "#1B2FA8",
   "categories": [
     "education",
-    "productivity"
+    "productivity",
+    "utilities"
   ],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "icon-192.png",
@@ -45,30 +48,27 @@
       "purpose": "maskable"
     }
   ],
+  "screenshots": [
+    {
+      "src": "screenshot-wide.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "الترجمة بلوحتين مع القائمة الجانبية"
+    },
+    {
+      "src": "screenshot-narrow.png",
+      "sizes": "750x1334",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "الترجمة على الهاتف"
+    }
+  ],
   "shortcuts": [
     {
-      "name": "لوحتي",
-      "url": "./index.html?view=dash",
-      "icons": [
-        {
-          "src": "icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
-    },
-    {
-      "name": "السجل",
-      "url": "./index.html?view=history",
-      "icons": [
-        {
-          "src": "icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
-    },
-    {
-      "name": "المفضلة",
-      "url": "./index.html?view=favs",
+      "name": "ترجمة جديدة",
+      "short_name": "ترجمة",
+      "url": "./index.html?view=search",
       "icons": [
         {
           "src": "icon-192.png",
@@ -78,6 +78,7 @@
     },
     {
       "name": "اختبار سريع",
+      "short_name": "اختبار",
       "url": "./index.html?view=quiz",
       "icons": [
         {
@@ -85,6 +86,51 @@
           "sizes": "192x192"
         }
       ]
+    },
+    {
+      "name": "بطاقات المراجعة",
+      "short_name": "مراجعة",
+      "url": "./index.html?view=cards",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "السجل",
+      "short_name": "السجل",
+      "url": "./index.html?view=history",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "الدعم الفني",
+      "short_name": "الدعم",
+      "url": "./index.html?view=support",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
-  ]
+  ],
+  "share_target": {
+    "action": "./index.html",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  }
 }

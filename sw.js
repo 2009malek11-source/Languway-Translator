@@ -1,7 +1,7 @@
 
-const VERSION = 'lw-p4w7n2c6';
+const VERSION = 'lw-r8k3d5v1';
 const API_CACHE = 'languway-api';
-const SHELL = ['./', 'index.html', 'style.css', 'script.js', 'lexicon.js', 'brand.woff', 'manifest.json', 'icon.png', 'icon-192.png', 'apple-touch-icon.png', 'logo-mark.png', 'logo-full.png', 'qr.png', 'favicon.ico', 'icon-maskable-192.png', 'icon-maskable-512.png', 'hero-wide.webp', 'hero-tall.webp'];
+const SHELL = ['./', 'index.html', 'privacy.html', 'terms.html', '404.html', 'style.css', 'script.js', 'lexicon.js', 'brand.woff', 'manifest.json', 'icon.png', 'icon-192.png', 'apple-touch-icon.png', 'logo-mark.png', 'logo-full.png', 'qr.png', 'favicon.ico', 'icon-maskable-192.png', 'icon-maskable-512.png', 'spell-en.js', 'ui-text.js'];
 const API_HOSTS = ['api.mymemory.translated.net', 'api.dictionaryapi.dev', 'en.wiktionary.org', 'ar.wiktionary.org', 'tatoeba.org'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION)
