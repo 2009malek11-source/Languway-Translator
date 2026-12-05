@@ -2,21 +2,25 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://2009malek11-source.github.io/Languway-Translator/</loc>
-    <lastmod>2026-12-03</lastmod>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="ar" href="https://2009malek11-source.github.io/Languway-Translator/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://2009malek11-source.github.io/Languway-Translator/"/>
     <image:image><image:loc>https://2009malek11-source.github.io/Languway-Translator/og-image.png</image:loc><image:title>Languway Translator</image:title></image:image>
+    <image:image><image:loc>https://2009malek11-source.github.io/Languway-Translator/logo-full.png</image:loc><image:title>شعار Languway Translator</image:title></image:image>
+    <image:image><image:loc>https://2009malek11-source.github.io/Languway-Translator/screenshot-wide.png</image:loc><image:title>واجهة المترجم على الحاسوب</image:title></image:image>
+    <image:image><image:loc>https://2009malek11-source.github.io/Languway-Translator/screenshot-narrow.png</image:loc><image:title>واجهة المترجم على الجوال</image:title></image:image>
   </url>
   <url>
     <loc>https://2009malek11-source.github.io/Languway-Translator/privacy.html</loc>
-    <lastmod>2026-12-03</lastmod>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://2009malek11-source.github.io/Languway-Translator/terms.html</loc>
-    <lastmod>2026-12-03</lastmod>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>

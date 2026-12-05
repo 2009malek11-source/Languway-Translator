@@ -10,19 +10,19 @@
     ['tr', 'Türkçe', 'tr-TR'], ['ru', 'Русский', 'ru-RU'], ['pt', 'Português', 'pt-BR'],
     ['zh', '中文', 'zh-CN'], ['ja', '日本語', 'ja-JP'], ['ko', '한국어', 'ko-KR'],
     ['hi', 'हिन्दी', 'hi-IN'], ['ur', 'اردو', 'ur-PK'], ['fa', 'فارسی', 'fa-IR'],
-    ['nl', 'Nederlands', 'nl-NL'], ['pl', 'Polski', 'pl-PL'], ['sv', 'Svenska', 'sv-SE'], ['he', 'עברית', 'he-IL'],
+    ['nl', 'Nederlands', 'nl-NL'], ['pl', 'Polski', 'pl-PL'], ['sv', 'Svenska', 'sv-SE'],
     ['id', 'Bahasa Indonesia', 'id-ID'], ['vi', 'Tiếng Việt', 'vi-VN'], ['th', 'ไทย', 'th-TH'], ['el', 'Ελληνικά', 'el-GR'],
     ['uk', 'Українська', 'uk-UA'], ['bn', 'বাংলা', 'bn-BD']
   ];
   const LANG_AR = {
     en: 'الإنجليزية', ar: 'العربية', fr: 'الفرنسية', es: 'الإسبانية', de: 'الألمانية', it: 'الإيطالية', tr: 'التركية', ru: 'الروسية', pt: 'البرتغالية',
     zh: 'الصينية', ja: 'اليابانية', ko: 'الكورية', hi: 'الهندية', ur: 'الأردية', fa: 'الفارسية', nl: 'الهولندية', pl: 'البولندية', sv: 'السويدية',
-    he: 'العبرية', id: 'الإندونيسية', vi: 'الفيتنامية', th: 'التايلاندية', el: 'اليونانية', uk: 'الأوكرانية', bn: 'البنغالية'
+    id: 'الإندونيسية', vi: 'الفيتنامية', th: 'التايلاندية', el: 'اليونانية', uk: 'الأوكرانية', bn: 'البنغالية'
   };
   const LANG = Object.fromEntries(LANGS.map(([c, n, v]) => [c, { name: n, voice: v }]));
-  const RTL = new Set(['ar', 'fa', 'ur', 'he']);
+  const RTL = new Set(['ar', 'fa', 'ur']);
   const dirOf = l => (RTL.has(l) ? 'rtl' : 'ltr');
-  const BUILD = 'r8k3d5v1';
+  const BUILD = 'r9m2h7x4';
   const mmCode = c => (c === 'zh' ? 'zh-CN' : c);
   const POS_AR = {
     noun: 'اسم', verb: 'فعل', adjective: 'صفة', adverb: 'ظرف', pronoun: 'ضمير',
@@ -698,7 +698,7 @@
       .slice(0, 8);
     if (src === 'en' && single && /^[A-Za-z'’-]+$/.test(text)) {
       const lw0 = text.toLowerCase();
-      if (!SP.set) { try { await Promise.race([spLoad(), new Promise(r => setTimeout(r, 1200))]); } catch (e) {  } }
+      if (!SP.set) { try { await Promise.race([spLoad(), new Promise(r => setTimeout(r, 1200))]); } catch {  } }
       const lem = enLemma(lw0);
       const GROUP = { verb: 'كفعل', noun: 'كاسم', adjective: 'كصفة' };
       const KIND = { past: 'الماضي', pp: 'اسم المفعول (التصريف الثالث)', ing: 'المضارع المستمر', pres: 'المضارع (هو / هي)', plural: 'الجمع' };
@@ -713,7 +713,6 @@
       const verbBase = asVerb && verbLem ? lem.base : lw0;
       const nounBase = asNoun && nounLem ? lem.base : lw0;
       const adjBaseW = adjLem || lw0;
-      const baseOf = { verb: verbBase, noun: nounBase, adjective: adjBaseW };
       const reduced = (asVerb && verbLem ? lem : null) || (asNoun && nounLem ? lem : null);
       if (reduced) {
         m.lemma = { form: lw0, base: reduced.base, kind: reduced.kind };
@@ -2605,7 +2604,7 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
     btn.dataset.state = 'run';
     let done = 0;
     try {
-      const cache = await caches.open('lw-r8k3d5v1');
+      const cache = await caches.open('lw-r9m2h7x4');
       for (const f of SHELL_FILES) {
         if (offlineAbort) break;
         try { const r = await fetch(f, { cache: 'reload' }); if (r.ok) await cache.put(f, r); } catch {  }
