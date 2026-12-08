@@ -2604,7 +2604,7 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
     btn.dataset.state = 'run';
     let done = 0;
     try {
-      const cache = await caches.open('lw-r9m2h7x4');
+      const cache = await caches.open('lw-r9m2h7z1');
       for (const f of SHELL_FILES) {
         if (offlineAbort) break;
         try { const r = await fetch(f, { cache: 'reload' }); if (r.ok) await cache.put(f, r); } catch {  }
