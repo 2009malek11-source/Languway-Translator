@@ -1,5 +1,5 @@
 
-const VERSION = 'lw-r9m2h7z1';
+const VERSION = 'lw-s2k8d4q6';
 const API_CACHE = 'languway-api';
 const SHELL = ['./', 'index.html', 'privacy.html', 'terms.html', '404.html', 'style.css', 'script.js', 'central.js', 'lexicon.js', 'brand.woff', 'manifest.json', 'icon.png', 'icon-192.png', 'apple-touch-icon.png', 'logo-mark.png', 'logo-full.png', 'qr.png', 'favicon.ico', 'icon-maskable-192.png', 'icon-maskable-512.png', 'spell-en.js', 'ui-text.js'];
 const API_HOSTS = ['api.mymemory.translated.net', 'api.dictionaryapi.dev', 'en.wiktionary.org', 'ar.wiktionary.org', 'tatoeba.org'];
