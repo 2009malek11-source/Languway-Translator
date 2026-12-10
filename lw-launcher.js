@@ -1,5 +1,6 @@
 /* LANGUWAY launcher: one small floating button that opens a list of the five LANGUWAY sites. Same file in every site.
-   No data is collected, nothing is sent; styling is applied through CSSOM so it works under strict CSP. */
+   Also shows site notices published by the administrator and lets visitors send an anonymous problem report (only when they press Send).
+   Styling is applied through CSSOM so it works under strict CSP. */
 (function () {
   'use strict';
   if (window.__lwLauncher || window.top !== window.self) return; window.__lwLauncher = 1;
@@ -11,9 +12,14 @@
     { id: 'spanish', name: 'Español', sub: 'Aprender español', url: BASE + 'LanguWay-Spanish/', path: '/LanguWay-Spanish/' },
     { id: 'translate', name: 'Translate · ترجمة', sub: 'Translator', url: BASE + 'Languway-Translator/', path: '/Languway-Translator/' }
   ];
+  var DB = 'https://vswynduzyaepnapyflfm.supabase.co', KEY = 'sb_publishable_cAtfUYyFhQy9uc5BNVxV_Q_P8lz5Pxt';
   var here = location.pathname.toLowerCase(), cur = '';
   SITES.forEach(function (s) { if (here.indexOf(s.path.toLowerCase()) === 0) cur = s.id; });
   var rtl = (document.documentElement.getAttribute('dir') || '').toLowerCase() === 'rtl';
+  var L = String(document.documentElement.lang || navigator.language || 'en').slice(0, 2).toLowerCase();
+  var T = { en: ['Report a problem', 'Describe the problem or idea (no personal data please)', 'Send', 'Thank you! Your message was sent.', 'Could not send. Try again later.', 'Too short.', 'Close'], ar: ['أبلغ عن مشكلة', 'اكتب المشكلة أو الاقتراح (بدون بيانات شخصية)', 'إرسال', 'شكراً! وصلتنا رسالتك.', 'تعذّر الإرسال. حاول لاحقاً.', 'الرسالة قصيرة.', 'إغلاق'], de: ['Problem melden', 'Problem oder Idee beschreiben (bitte ohne persönliche Daten)', 'Senden', 'Danke! Deine Nachricht wurde gesendet.', 'Senden fehlgeschlagen. Später erneut versuchen.', 'Zu kurz.', 'Schließen'], es: ['Informar de un problema', 'Describe el problema o la idea (sin datos personales)', 'Enviar', '¡Gracias! Tu mensaje se ha enviado.', 'No se pudo enviar. Inténtalo más tarde.', 'Demasiado corto.', 'Cerrar'] }[L] || null;
+  if (!T) T = ['Report a problem', 'Describe the problem or idea (no personal data please)', 'Send', 'Thank you! Your message was sent.', 'Could not send. Try again later.', 'Too short.', 'Close'];
+  function rpc(fn, args) { return fetch(DB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args), credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }); }
   function css(el, o) { for (var k in o) el.style[k] = o[k]; return el; }
   function mk(tag, o, text) { var e = document.createElement(tag); if (o) css(e, o); if (text != null) e.textContent = text; return e; }
   function build() {
@@ -30,11 +36,42 @@
       a.addEventListener('focus', function () { a.style.background = 'rgba(255,255,255,.12)'; }); a.addEventListener('blur', function () { a.style.background = s.id === cur ? 'rgba(233,185,73,.18)' : 'transparent'; });
       panel.appendChild(a);
     });
+    /* problem report */
+    var fbBtn = mk('button', { display: 'block', width: '100%', textAlign: 'start', margin: '6px 0 0', padding: '9px 10px', borderRadius: '9px', border: '1px dashed rgba(233,185,73,.6)', background: 'transparent', color: '#e9b949', font: '700 13px/1.2 system-ui,sans-serif', cursor: 'pointer' }, T[0]); fbBtn.type = 'button';
+    var fbBox = mk('div', { display: 'none', marginTop: '6px' }), ta = mk('textarea', { width: '100%', boxSizing: 'border-box', minHeight: '70px', borderRadius: '8px', border: '1px solid #3a4d73', background: '#102447', color: '#fff', padding: '8px', font: '13px/1.4 system-ui,sans-serif', resize: 'vertical' });
+    ta.maxLength = 600; ta.placeholder = T[1]; ta.setAttribute('aria-label', T[1]); ta.dir = 'auto';
+    var send = mk('button', { marginTop: '6px', padding: '8px 14px', borderRadius: '8px', border: '0', background: '#e9b949', color: '#1b1405', font: '800 13px/1 system-ui,sans-serif', cursor: 'pointer' }, T[2]); send.type = 'button';
+    var st = mk('div', { font: '12px/1.3 system-ui,sans-serif', color: '#b8c4da', marginTop: '6px' });
+    fbBtn.addEventListener('click', function () { fbBox.style.display = fbBox.style.display === 'none' ? 'block' : 'none'; if (fbBox.style.display === 'block') ta.focus(); });
+    send.addEventListener('click', function () {
+      var m = ta.value.trim(); if (m.length < 5) { st.textContent = T[5]; return; } send.disabled = true;
+      rpc('feedback_send', { p_site: cur || 'main', p_msg: m }).then(function (r) { send.disabled = false; if (r && r.ok) { ta.value = ''; st.textContent = T[3]; } else st.textContent = r && r.error === 'length' ? T[5] : T[4]; }, function () { send.disabled = false; st.textContent = T[4]; });
+    });
+    fbBox.appendChild(ta); fbBox.appendChild(send); fbBox.appendChild(st); panel.appendChild(fbBtn); panel.appendChild(fbBox);
     function set(open) { panel.style.display = open ? 'block' : 'none'; btn.setAttribute('aria-expanded', String(open)); }
     btn.addEventListener('click', function (e) { e.stopPropagation(); set(panel.style.display === 'none'); });
     document.addEventListener('click', function (e) { if (!root.contains(e.target)) set(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { set(false); } });
     root.appendChild(panel); root.appendChild(btn); document.body.appendChild(root);
   }
-  if (document.body) build(); else document.addEventListener('DOMContentLoaded', build);
+  /* notices published by the administrator (public, read-only; shows nothing when there is none) */
+  function notices() {
+    rpc('site_notice_get', { p_site: cur || 'main' }).then(function (list) {
+      if (!Array.isArray(list) || !list.length) return;
+      var seen = {}; try { seen = JSON.parse(sessionStorage.getItem('lw.nseen') || '{}'); } catch (e) { seen = {}; }
+      list = list.filter(function (n) { return !seen[n.id]; }); if (!list.length) return;
+      var COL = { info: ['#12305f', '#e8f0ff'], warn: ['#6b4a00', '#fff1c9'], critical: ['#7a1020', '#ffe3e6'] };
+      var bar = mk('div', { position: 'fixed', top: '0', left: '0', right: '0', zIndex: '2147483001', fontFamily: 'system-ui,-apple-system,Segoe UI,Roboto,sans-serif', padding: '0 0 0 0' }); bar.setAttribute('role', 'status');
+      list.forEach(function (n) {
+        var c = COL[n.level] || COL.info, row = mk('div', { background: c[1], color: c[0], padding: '9px 44px 9px 14px', borderBottom: '1px solid ' + c[0], font: '14px/1.4 system-ui,sans-serif', position: 'relative', textAlign: 'center' });
+        row.dir = 'auto'; row.appendChild(mk('b', null, n.title)); if (n.body) row.appendChild(mk('span', null, ' — ' + n.body));
+        var x = mk('button', { position: 'absolute', top: '4px', insetInlineEnd: '8px', width: '30px', height: '30px', border: '0', background: 'transparent', color: c[0], font: '700 20px/1 system-ui,sans-serif', cursor: 'pointer' }, '×'); x.type = 'button'; x.setAttribute('aria-label', T[6]);
+        x.addEventListener('click', function () { row.remove(); seen[n.id] = 1; try { sessionStorage.setItem('lw.nseen', JSON.stringify(seen)); } catch (e) { /* ignore */ } });
+        row.appendChild(x); bar.appendChild(row);
+      });
+      document.body.appendChild(bar);
+    }, function () { /* offline: nothing to show */ });
+  }
+  function start() { build(); setTimeout(notices, 800); }
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
