@@ -30,6 +30,11 @@
     btn.type = 'button'; btn.setAttribute('aria-label', 'LANGUWAY – all sites'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-haspopup', 'true');
     var panel = mk('div', { display: 'none', position: 'absolute', bottom: '54px', width: '250px', maxWidth: '82vw', background: '#0b1d3a', color: '#fff', border: '1px solid #e9b949', borderRadius: '14px', padding: '8px', boxShadow: '0 10px 30px rgba(0,0,0,.45)' }); panel.style[side] = '0'; panel.setAttribute('role', 'menu');
     panel.appendChild(mk('div', { font: '700 12px/1 system-ui,sans-serif', letterSpacing: '.14em', color: '#e9b949', padding: '8px 10px 10px' }, 'LANGUWAY'));
+    /* LANGUWAY ID status: reads the shared sign-in (same browser only), nothing is sent */
+    var who = null; try { var se = JSON.parse(localStorage.getItem('lg.central.sess') || 'null'); if (se && se.exp > Date.now()) who = se; } catch (e) { who = null; }
+    var AC = { en: ['Sign in', 'My account'], ar: ['تسجيل الدخول', 'حسابي'], de: ['Anmelden', 'Mein Konto'], es: ['Iniciar sesión', 'Mi cuenta'] }[L] || ['Sign in', 'My account'];
+    var ar = mk('a', { display: 'block', margin: '0 0 6px', padding: '8px 10px', borderRadius: '9px', background: 'rgba(255,255,255,.08)', color: '#e9b949', textDecoration: 'none', font: '700 13px/1.3 system-ui,sans-serif' });
+    ar.href = BASE + 'LANGUWAY/' + (who ? 'account.html' : 'auth.html'); ar.textContent = who ? AC[1] + (who.name || who.email ? ' · ' + String(who.name || who.email).slice(0, 24) : '') : AC[0]; ar.dir = 'auto'; panel.appendChild(ar);
     SITES.forEach(function (s) {
       var a = mk('a', { display: 'block', padding: '9px 10px', borderRadius: '9px', color: '#fff', textDecoration: 'none', background: s.id === cur ? 'rgba(233,185,73,.18)' : 'transparent' }); a.href = s.url; a.setAttribute('role', 'menuitem'); if (s.id === cur) a.setAttribute('aria-current', 'page');
       a.appendChild(mk('div', { font: '700 14px/1.2 system-ui,sans-serif' }, s.name)); a.appendChild(mk('div', { font: '12px/1.3 system-ui,sans-serif', color: '#b8c4da' }, s.sub));
