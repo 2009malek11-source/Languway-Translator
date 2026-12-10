@@ -20,6 +20,25 @@
   var T = { en: ['Report a problem', 'Describe the problem or idea (no personal data please)', 'Send', 'Thank you! Your message was sent.', 'Could not send. Try again later.', 'Too short.', 'Close'], ar: ['أبلغ عن مشكلة', 'اكتب المشكلة أو الاقتراح (بدون بيانات شخصية)', 'إرسال', 'شكراً! وصلتنا رسالتك.', 'تعذّر الإرسال. حاول لاحقاً.', 'الرسالة قصيرة.', 'إغلاق'], de: ['Problem melden', 'Problem oder Idee beschreiben (bitte ohne persönliche Daten)', 'Senden', 'Danke! Deine Nachricht wurde gesendet.', 'Senden fehlgeschlagen. Später erneut versuchen.', 'Zu kurz.', 'Schließen'], es: ['Informar de un problema', 'Describe el problema o la idea (sin datos personales)', 'Enviar', '¡Gracias! Tu mensaje se ha enviado.', 'No se pudo enviar. Inténtalo más tarde.', 'Demasiado corto.', 'Cerrar'] }[L] || null;
   if (!T) T = ['Report a problem', 'Describe the problem or idea (no personal data please)', 'Send', 'Thank you! Your message was sent.', 'Could not send. Try again later.', 'Too short.', 'Close'];
   function rpc(fn, args) { return fetch(DB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args), credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }); }
+  /* Learning counter: local only (same-origin localStorage, never sent anywhere). Sites call LWLearn.done(siteId) when a lesson/activity is completed. */
+  var LK = 'lw.learn', lastDone = {};
+  function dkey(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function lread() { try { var o = JSON.parse(localStorage.getItem(LK) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function lstats() {
+    var o = lread(), d = new Date(), t = (o[dkey(d)] || {}), n = 0, k, streak = 0, i;
+    for (k in t) n += +t[k] || 0;
+    function tot(x) { var y = o[dkey(x)] || {}, c = 0, kk; for (kk in y) c += +y[kk] || 0; return c; }
+    var x = new Date(); if (!n) x.setDate(x.getDate() - 1);
+    for (i = 0; i < 400; i++) { if (tot(x) > 0) { streak++; x.setDate(x.getDate() - 1); } else break; }
+    return { today: n, streak: streak };
+  }
+  window.LWLearn = { done: function (site) {
+    try {
+      site = String(site || cur || 'main').slice(0, 12); var now = Date.now(); if (lastDone[site] && now - lastDone[site] < 4000) return; lastDone[site] = now;
+      var o = lread(), k = dkey(new Date()), keys = Object.keys(o).sort(); while (keys.length > 60) delete o[keys.shift()];
+      o[k] = o[k] || {}; o[k][site] = (+o[k][site] || 0) + 1; localStorage.setItem(LK, JSON.stringify(o));
+    } catch (e) { /* storage unavailable */ }
+  }, stats: lstats };
   function css(el, o) { for (var k in o) el.style[k] = o[k]; return el; }
   function mk(tag, o, text) { var e = document.createElement(tag); if (o) css(e, o); if (text != null) e.textContent = text; return e; }
   function build() {
@@ -35,6 +54,8 @@
     var AC = { en: ['Sign in', 'My account'], ar: ['تسجيل الدخول', 'حسابي'], de: ['Anmelden', 'Mein Konto'], es: ['Iniciar sesión', 'Mi cuenta'] }[L] || ['Sign in', 'My account'];
     var ar = mk('a', { display: 'block', margin: '0 0 6px', padding: '8px 10px', borderRadius: '9px', background: 'rgba(255,255,255,.08)', color: '#e9b949', textDecoration: 'none', font: '700 13px/1.3 system-ui,sans-serif' });
     ar.href = BASE + 'LANGUWAY/' + (who ? 'account.html' : 'auth.html'); ar.textContent = who ? AC[1] + (who.name || who.email ? ' · ' + String(who.name || who.email).slice(0, 24) : '') : AC[0]; ar.dir = 'auto'; panel.appendChild(ar);
+    var LT = { en: ['Today', 'activities', 'Streak', 'days'], ar: ['اليوم', 'نشاط مكتمل', 'التتابع', 'يوم'], de: ['Heute', 'Aktivitäten', 'Serie', 'Tage'], es: ['Hoy', 'actividades', 'Racha', 'días'] }[L] || ['Today', 'activities', 'Streak', 'days'];
+    var ls = lstats(), lr = mk('div', { margin: '0 0 6px', padding: '6px 10px', borderRadius: '9px', background: 'rgba(233,185,73,.12)', color: '#fff', font: '600 12px/1.4 system-ui,sans-serif' }, '🔥 ' + LT[0] + ': ' + ls.today + ' ' + LT[1] + ' · ' + LT[2] + ': ' + ls.streak + ' ' + LT[3]); lr.dir = 'auto'; lr.setAttribute('aria-label', 'learning today'); panel.appendChild(lr);
     SITES.forEach(function (s) {
       var a = mk('a', { display: 'block', padding: '9px 10px', borderRadius: '9px', color: '#fff', textDecoration: 'none', background: s.id === cur ? 'rgba(233,185,73,.18)' : 'transparent' }); a.href = s.url; a.setAttribute('role', 'menuitem'); if (s.id === cur) a.setAttribute('aria-current', 'page');
       a.appendChild(mk('div', { font: '700 14px/1.2 system-ui,sans-serif' }, s.name)); a.appendChild(mk('div', { font: '12px/1.3 system-ui,sans-serif', color: '#b8c4da' }, s.sub));
@@ -53,7 +74,7 @@
       rpc('feedback_send', { p_site: cur || 'main', p_msg: m }).then(function (r) { send.disabled = false; if (r && r.ok) { ta.value = ''; st.textContent = T[3]; } else st.textContent = r && r.error === 'length' ? T[5] : T[4]; }, function () { send.disabled = false; st.textContent = T[4]; });
     });
     fbBox.appendChild(ta); fbBox.appendChild(send); fbBox.appendChild(st); panel.appendChild(fbBtn); panel.appendChild(fbBox);
-    function set(open) { panel.style.display = open ? 'block' : 'none'; btn.setAttribute('aria-expanded', String(open)); }
+    function set(open) { if (open) { var q = lstats(); lr.textContent = '🔥 ' + LT[0] + ': ' + q.today + ' ' + LT[1] + ' · ' + LT[2] + ': ' + q.streak + ' ' + LT[3]; } panel.style.display = open ? 'block' : 'none'; btn.setAttribute('aria-expanded', String(open)); }
     btn.addEventListener('click', function (e) { e.stopPropagation(); set(panel.style.display === 'none'); });
     document.addEventListener('click', function (e) { if (!root.contains(e.target)) set(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { set(false); } });
