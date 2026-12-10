@@ -19,4 +19,13 @@
     if (sent++ >= 3) return;
     send('central_log_error', { p_site: SITE, p_errors: [{ kind: 'js', d: d, b: b, os: os, scr: scr, pwa: pwa, v: 'translate', ui: ui, msg: String(e.message || 'error').slice(0, 300), stack: String((e.filename || '').split('/').pop() + ':' + (e.lineno || 0)).slice(0, 80) }] });
   });
+  /* session heartbeat: start + a ping each minute while the page is visible (anonymous; skipped under Do-Not-Track as above) */
+  var SID = ''; try { SID = sessionStorage.getItem('lw.sid') || ''; if (!SID) { SID = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(12)), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); sessionStorage.setItem('lw.sid', SID); } } catch (e) { SID = ''; }
+  function beat() {
+    if (!SID || document.visibilityState === 'hidden') return;
+    var i = { d: d, b: b, os: os, scr: scr, w: window.innerWidth, h: window.innerHeight, dl: (navigator.language || '').slice(0, 10), pwa: pwa, net: net, ui: ui, v: 'translate' };
+    try { if (navigator.connection && navigator.connection.rtt != null) i.rtt = navigator.connection.rtt; var nv = performance.getEntriesByType('navigation')[0]; if (nv && nv.loadEventEnd) { i.load = Math.round(nv.loadEventEnd); i.ttfb = Math.round(nv.responseStart); } } catch (e) { /* ignore */ }
+    send('central_session', { p_site: SITE, p_sid: SID, p_info: i });
+  }
+  setTimeout(beat, 2500); setInterval(beat, 60000);
 })();
