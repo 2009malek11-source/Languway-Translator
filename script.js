@@ -3199,4 +3199,5 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
     location.replace(location.pathname + '?u=' + Date.now());
   }
   init();
+  window.LWTR = { render: () => { try { const v = $('[data-view="dash"]'); if (v && !v.hidden) renderDash(); } catch { } } };
 })();
