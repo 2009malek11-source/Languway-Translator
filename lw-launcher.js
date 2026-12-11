@@ -79,6 +79,40 @@
     document.addEventListener('click', function (e) { if (!root.contains(e.target)) set(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { set(false); } });
     root.appendChild(panel); root.appendChild(btn); document.body.appendChild(root);
+    /* Adaptive placement: the button never sits on top of text, buttons or inputs. It tries several spots and keeps the one that covers the least. */
+    var pos = 0, placing = 0, applied = 0, SP = 44;
+    function busyAt(x, y) {
+      var els = document.elementsFromPoint(x, y), i, e;
+      for (i = 0; i < els.length; i++) {
+        e = els[i]; if (root.contains(e)) continue; if (e === document.body || e === document.documentElement) return false;
+        if (e.closest && e.closest('button,a,input,textarea,select,label,[role=button],img,video,canvas')) return true;
+        for (var n = e.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.textContent.trim().length > 1) return true;
+        return false;
+      }
+      return false;
+    }
+    function cands() {
+      var W = window.innerWidth, H = window.innerHeight, a = side === 'right' ? W - 12 - SP : 12, b = side === 'right' ? 12 : W - 12 - SP, bot = H - 86 - SP, bot2 = H - 16 - SP, top = 70, mid = Math.round(H / 2 - SP / 2);
+      return [[a, bot], [b, bot], [a, bot2], [b, bot2], [a, top], [b, top], [a, mid], [b, mid], [a, 8], [b, 8], [a, Math.round(H * 0.3)], [b, Math.round(H * 0.3)]];
+    }
+    function score(c) { var n = 0, dx, dy; for (dx = 0; dx < 3; dx++) for (dy = 0; dy < 3; dy++) if (busyAt(c[0] + 4 + dx * 18, c[1] + 4 + dy * 18)) n++; return n; }
+    function apply(c) {
+      var W = window.innerWidth, H = window.innerHeight, atTop = c[1] < H / 2 - 1;
+      root.style.left = 'auto'; root.style.right = 'auto'; root.style.top = 'auto'; root.style.bottom = 'auto';
+      if (c[0] + SP / 2 > W / 2) root.style.right = (W - c[0] - SP) + 'px'; else root.style.left = c[0] + 'px';
+      if (atTop) { root.style.top = c[1] + 'px'; panel.style.bottom = 'auto'; panel.style.top = '54px'; } else { root.style.bottom = (H - c[1] - SP) + 'px'; panel.style.top = 'auto'; panel.style.bottom = '54px'; }
+      var rightSide = c[0] + SP / 2 > W / 2; panel.style.left = rightSide ? 'auto' : '0'; panel.style.right = rightSide ? '0' : 'auto';
+    }
+    function place() {
+      placing = 0; if (panel.style.display === 'block') return;
+      var list = cands(), cur0 = list[pos] || list[0], sc = score(cur0), best = pos, bs = sc, i, t;
+      if (sc > 0) for (i = 0; i < list.length; i++) { if (i === pos) continue; t = score(list[i]); if (t < bs) { bs = t; best = i; if (t === 0) break; } }
+      if (best !== pos || !applied) { pos = best; applied = 1; apply(list[pos]); }
+    }
+    function later() { if (!placing) placing = setTimeout(place, 350); }
+    window.addEventListener('resize', later); window.addEventListener('scroll', later, { passive: true, capture: true }); window.addEventListener('hashchange', later);
+    try { new MutationObserver(function (recs) { for (var k = 0; k < recs.length; k++) if (!root.contains(recs[k].target)) { later(); return; } }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open'] }); } catch (e) { /* ignore */ }
+    place(); setTimeout(place, 1200);
   }
   /* notices published by the administrator (public, read-only; shows nothing when there is none) */
   function notices() {
