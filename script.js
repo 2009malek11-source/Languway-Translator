@@ -1246,6 +1246,12 @@ words: only when the text is a sentence or phrase: up to 8 key words, especially
     }
     if (m.alts.length) trWrap.append(h('div', { class: 'alts', dir: dirOf(m.tgt) }, m.alts.map(a => h('span', {}, a))));
     card.append(trWrap);
+    if (m.translation) {
+      const amb = m.senses.length > 1 || m.alts.length > 1;
+      const note = amb ? 'تنبيه: لهذه الكلمة أو العبارة أكثر من معنى أو ترجمة، فاختر ما يناسب السياق ولا تعتمد على الترجمة الأولى وحدها.'
+        : (String(m.text || '').trim().split(/\s+/).length > 3 ? 'تنبيه: الترجمة الآلية للجمل قد تخطئ في الدقة أو الأسلوب؛ راجعها قبل استخدامها في أمر مهم.' : '');
+      if (note) card.append(h('p', { class: 'hint amb-note' }, note));
+    }
     if (vis && settings.imgMode !== 'image') card.append(vis);
     if (settings.showRegional && m.regional.length) {
       card.append(section('الفروق بين الصيغ',
